@@ -1,3 +1,4 @@
+import { isHandledImTask } from '@cindy/maker-shared/live-task-priority';
 import { useRemoteProjectKeyScope } from '@/features/device-link/remoteProjectAliases';
 import { readBindingActionState } from './lib/sessionBindingAction';
 import { projectKeyForDeepLink } from '../../../shared/projectKeys';
@@ -3097,6 +3098,11 @@ function ExpandedView({
         Boolean(offlineDeviceId) &&
         isRemoteSessionWriteBlocked(session) &&
         !isSharedTaskPeer(offlineDeviceId ?? '');
+      if (action === 'unarchive' && session && isHandledImTask(session)) {
+        if (await markCompletedTaskHandled(sessionId, session, true)) return 'handled' as const;
+        toast.error(t('ccAgent.sidebar.unarchiveFailed'));
+        return;
+      }
       if (action === 'archive' || action === 'archive-now' || action === 'unarchive') {
         return handleInboxArchive({
           sessionId, action, session, statusWriteTarget,
@@ -3361,7 +3367,7 @@ function ExpandedView({
       return;
     }
 
-    const { dirtyCount, gitOperationCount, unverifiedCount } = await summarizeWorktreesForRemoval(candidates);
+    const { dirtyCount, gitOperationCount, unverifiedCount } = await summarizeWorktreesForRemoval(candidates, 'delete');
 
     const ok = await confirmDialog({
       title: t('ccAgent.sidebar.bulkSelection.confirmDelete.title'),
