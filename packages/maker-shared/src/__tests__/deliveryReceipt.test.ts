@@ -495,6 +495,106 @@ describe('buildDeliveryReceipt', () => {
     ]);
   });
 
+  it('keeps a created file on its new path when the same change set also moves the old file there', () => {
+    const projected = projectReceiptChangeSets([
+      {
+        createdAt: 1,
+        cwd: '/repo',
+        fileCount: 1,
+        files: [{ path: 'a.csv', status: 'added' }],
+      },
+      {
+        createdAt: 2,
+        cwd: '/repo',
+        fileCount: 2,
+        files: [
+          { path: 'b.csv', oldPath: 'a.csv', status: 'renamed' },
+          { path: 'c.csv', oldPath: 'b.csv', status: 'renamed' },
+        ],
+      },
+    ]);
+    const receipt = buildDeliveryReceipt({
+      title: 'Move',
+      workingDir: '/repo',
+      changedFiles: projected.changedFiles,
+    });
+    expect(receipt.changes.items).toEqual([
+      { path: '/repo/a.csv', openable: false },
+      { path: '/repo/b.csv', openable: true },
+      { path: '/repo/c.csv', openable: true },
+    ]);
+    expect(receipt.outputs.items).toEqual([{ path: '/repo/b.csv', name: 'b.csv' }]);
+    const reversed = projectReceiptChangeSets([
+      {
+        createdAt: 1,
+        cwd: '/repo',
+        fileCount: 1,
+        files: [{ path: 'a.csv', status: 'added' }],
+      },
+      {
+        createdAt: 2,
+        cwd: '/repo',
+        fileCount: 2,
+        files: [
+          { path: 'c.csv', oldPath: 'b.csv', status: 'renamed' },
+          { path: 'b.csv', oldPath: 'a.csv', status: 'renamed' },
+        ],
+      },
+    ]);
+    const swapped = buildDeliveryReceipt({
+      title: 'Move',
+      workingDir: '/repo',
+      changedFiles: reversed.changedFiles,
+    });
+    expect(swapped.outputs.items).toEqual([{ path: '/repo/b.csv', name: 'b.csv' }]);
+    expect(swapped.changes.items.find((file) => file.path === '/repo/b.csv')?.openable).toBe(true);
+    const acrossTurns = projectReceiptChangeSets([
+      {
+        createdAt: 1,
+        cwd: '/repo',
+        fileCount: 1,
+        files: [{ path: 'out/report.csv', status: 'added' }],
+      },
+      {
+        createdAt: 2,
+        cwd: '/repo',
+        fileCount: 1,
+        files: [{ path: 'out/draft.csv', oldPath: 'out/report.csv', status: 'renamed' }],
+      },
+      {
+        createdAt: 3,
+        cwd: '/repo',
+        fileCount: 1,
+        files: [{ path: 'out/report.csv', oldPath: 'out/source.csv', status: 'renamed' }],
+      },
+    ]);
+    expect(buildDeliveryReceipt({
+      title: 'Move',
+      workingDir: '/repo',
+      changedFiles: acrossTurns.changedFiles,
+    }).outputs.items.map((file) => file.path)).toEqual(['/repo/out/draft.csv']);
+    const undone = projectReceiptChangeSets([
+      {
+        createdAt: 1,
+        cwd: '/repo',
+        workspaceState: 'undone',
+        fileCount: 1,
+        files: [{ path: 'a.csv', status: 'added' }],
+      },
+      {
+        createdAt: 2,
+        cwd: '/repo',
+        fileCount: 1,
+        files: [{ path: 'b.csv', status: 'added' }],
+      },
+    ]);
+    expect(buildDeliveryReceipt({
+      title: 'Move',
+      workingDir: '/repo',
+      changedFiles: undone.changedFiles,
+    }).outputs.items).toEqual([{ path: '/repo/b.csv', name: 'b.csv' }]);
+  });
+
   it('treats a persisted tool-error wrapper as a failed command', () => {
     const receipt = buildDeliveryReceipt({
       title: 'Run checks',

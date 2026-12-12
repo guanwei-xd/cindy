@@ -78,7 +78,7 @@ export function projectReceiptChangeSets(sets: readonly ReceiptChangeSetInput[])
   let unlistedChangeCount = 0;
   let captureIncomplete = false;
   let fileHistoryTruncated = false;
-  for (const set of [...sets].sort((a, b) => a.createdAt - b.createdAt)) {
+  for (const [index, set] of [...sets].sort((a, b) => a.createdAt - b.createdAt).entries()) {
     const applied = set.workspaceState !== 'undone';
     const hiddenFiles = Math.max(0, set.fileCount - set.files.length);
     if (applied) {
@@ -96,6 +96,7 @@ export function projectReceiptChangeSets(sets: readonly ReceiptChangeSetInput[])
         status: file.status,
         applied,
         cwd: set.cwd,
+        changeSetId: String(index),
       });
     }
   }
@@ -110,6 +111,7 @@ export interface DeliveryReceiptFileInput {
   oldPath?: string | null;
   cwd?: string | null;
   applied?: boolean;
+  changeSetId?: string;
 }
 
 export interface DeliveryReceiptChecks {
@@ -580,7 +582,10 @@ export function buildDeliveryReceipt(input: DeliveryReceiptInput): DeliveryRecei
   const remember = (key: string) => {
     if (!byPath.has(key)) order.push(key);
   };
-  for (let file of changed) {
+  let solo = 0;
+  const groups: DeliveryReceiptFileInput[][] = [];
+  let groupId = '';
+  for (const file of changed) {
     if (!file.path || file.applied === false) continue;
     const base = file.cwd ?? input.workingDir;
     const resolved = {
@@ -588,34 +593,54 @@ export function buildDeliveryReceipt(input: DeliveryReceiptInput): DeliveryRecei
       path: resolveDeliveryReceiptPath(file.path, base),
       oldPath: file.oldPath ? resolveDeliveryReceiptPath(file.oldPath, base) : file.oldPath,
     };
-    file = resolved;
-    const key = fileIdentity(file.path);
-    const oldKey = file.oldPath ? fileIdentity(file.oldPath) : '';
-    if (file.status === 'renamed' && oldKey && oldKey !== key) {
-      const previous = byPath.get(oldKey);
-      if (previous) previous.removed = true;
-      const current = byPath.get(key);
+    const id = resolved.changeSetId ?? `solo:${solo++}`;
+    if (groups.length === 0 || id !== groupId) {
+      groups.push([]);
+      groupId = id;
+    }
+    groups[groups.length - 1]!.push(resolved);
+  }
+  for (const group of groups) {
+    const before = new Map<string, { created: boolean; removed: boolean }>();
+    for (const [key, file] of byPath) before.set(key, { created: file.created, removed: file.removed });
+    const renames = group.filter((file) => {
+      const oldKey = file.oldPath ? fileIdentity(file.oldPath) : '';
+      return file.status === 'renamed' && oldKey !== '' && oldKey !== fileIdentity(file.path);
+    });
+    const sources = new Set(renames.map((file) => fileIdentity(file.oldPath!)));
+    const destinations = new Set(renames.map((file) => fileIdentity(file.path)));
+    for (const file of group) {
+      const key = fileIdentity(file.path);
+      const oldKey = file.oldPath ? fileIdentity(file.oldPath) : '';
+      if (file.status === 'renamed' && oldKey && oldKey !== key) {
+        const source = before.get(oldKey);
+        const dest = before.get(key);
+        const stillThere = !sources.has(key) && dest != null && !dest.removed && dest.created;
+        if (!destinations.has(oldKey)) {
+          const live = byPath.get(oldKey);
+          if (live) live.removed = true;
+        }
+        remember(key);
+        byPath.set(key, {
+          ...file,
+          created: source?.created === true || stillThere,
+          removed: false,
+        });
+        continue;
+      }
+      const previous = byPath.get(key);
       remember(key);
-      const stillThere = current != null && !current.removed && current.created;
+      const created = file.status && NEW_FILE_STATUSES.has(file.status)
+        ? true
+        : file.status === 'deleted'
+          ? false
+          : previous?.created ?? false;
       byPath.set(key, {
         ...file,
-        created: previous?.created === true || stillThere,
-        removed: false,
+        created,
+        removed: file.status === 'deleted',
       });
-      continue;
     }
-    const previous = byPath.get(key);
-    remember(key);
-    const created = file.status && NEW_FILE_STATUSES.has(file.status)
-      ? true
-      : file.status === 'deleted'
-        ? false
-        : previous?.created ?? false;
-    byPath.set(key, {
-      ...file,
-      created,
-      removed: file.status === 'deleted',
-    });
   }
   const changeItems = order.map((key) => {
     const file = byPath.get(key)!;
