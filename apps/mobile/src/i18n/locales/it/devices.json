@@ -25,6 +25,19 @@
   "usageUpdateDesktopCopy": "La versione di Cindy sul tuo computer è troppo vecchia per inviare i dati di utilizzo al tuo telefono. Appariranno qui dopo l'aggiornamento.",
   "management": {
     "addCloud": "Aggiungi un computer cloud",
+    "agentNetUpgrade": {
+      "enableTitle": "Attiva Agent-Net su questo computer",
+      "enableDescription": "{{name}} usa ancora la versione precedente di Device Link. Attiva Agent-Net per connessioni più rapide e crittografate.",
+      "enableManualDescription": "{{name}} usa ancora la versione precedente di Device Link. Su quel computer, apri Impostazioni → Controllo remoto per attivare Agent-Net.",
+      "updateTitle": "Aggiorna Cindy per usare Agent-Net",
+      "updateDescription": "{{name}} usa una versione precedente di Cindy con Device Link. Aggiorna Cindy su quel computer per attivare Agent-Net.",
+      "openSettings": "Apri le impostazioni di Agent-Net sul computer",
+      "openSettingsShort": "Attiva",
+      "opening": "Apertura in corso…",
+      "openedOnComputer": "Impostazioni di Controllo remoto aperte su {{name}}.",
+      "openFailed": "Impossibile aprire le impostazioni su questo computer. Sul computer, apri Impostazioni → Controllo remoto.",
+      "dismiss": "Chiudi"
+    },
     "preparingCloud": "Computer cloud · in preparazione",
     "manageCloud": "Gestisci il computer cloud",
     "title": "Gestione dispositivi",

@@ -16535,7 +16535,8 @@
         "dispatch": {
           "dirUnmapped": "La directory di questa attività non appartiene più ad alcun progetto, quindi questo messaggio non è stato eseguito. Aggiungi la sua directory come progetto nella barra laterale, poi invialo di nuovo.",
           "preparingWorktree": "Preparazione del worktree…",
-          "preparingWorktreeProgress": "Preparazione del worktree ({{percent}}%)…"
+          "preparingWorktreeProgress": "Preparazione del worktree ({{percent}}%)…",
+          "worktreeRetry": "Impossibile preparare un worktree isolato. Il progetto non è stato modificato. Invia di nuovo la richiesta per riprovare."
         }
       },
       "wecom": {
