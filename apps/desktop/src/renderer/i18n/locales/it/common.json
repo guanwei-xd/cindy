@@ -9532,7 +9532,7 @@
         },
         "away-guard": {
           "label": "Apri la schermata per la privacy",
-          "description": "Oscura gli schermi per lasciare il lavoro in esecuzione quando ti allontani. Si attiva dopo 3 secondi; un input locale blocca il Mac. Richiede macOS 14 o successivo."
+          "description": "Oscura subito tutti gli schermi mentre l’AI continua a lavorare; premere un tasto o fare clic blocca il Mac."
         }
       },
       "none": "Non impostato",
