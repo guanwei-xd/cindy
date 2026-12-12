@@ -161,12 +161,14 @@ function ReceiptFiles({
 export function DeliveryReceiptDialog({
   sessionId,
   onClose,
+  returnFocus,
 }: {
   sessionId: string;
   onClose: () => void;
+  returnFocus?: () => void;
 }) {
   const { t } = useTranslation();
-  const dialog = useDialogExit();
+  const dialog = useDialogExit(undefined, returnFocus);
   const attentionKind = useSessionAttentionKind(sessionId);
   const islandActivity = useAgentIslandActivity(sessionId);
   const runningMap = useSyncExternalStore(

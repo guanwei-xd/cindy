@@ -4,15 +4,23 @@ import { DeliveryReceiptDialog } from './DeliveryReceiptDialog';
 import {
   subscribeDeliveryReceiptRequest,
   takePendingDeliveryReceipt,
+  type DeliveryReceiptOpenRequest,
 } from './deliveryReceiptRequest';
 
 export function DeliveryReceiptHost() {
-  const [sessionId, setSessionId] = useState<string | null>(null);
+  const [request, setRequest] = useState<DeliveryReceiptOpenRequest | null>(null);
   useEffect(() => {
     const pending = takePendingDeliveryReceipt();
-    if (pending) setSessionId(pending);
-    return subscribeDeliveryReceiptRequest(setSessionId);
+    if (pending) setRequest(pending);
+    return subscribeDeliveryReceiptRequest(setRequest);
   }, []);
-  if (!sessionId) return null;
-  return <DeliveryReceiptDialog key={sessionId} sessionId={sessionId} onClose={() => setSessionId(null)} />;
+  if (!request) return null;
+  return (
+    <DeliveryReceiptDialog
+      key={request.sessionId}
+      sessionId={request.sessionId}
+      returnFocus={request.returnFocus}
+      onClose={() => setRequest(null)}
+    />
+  );
 }

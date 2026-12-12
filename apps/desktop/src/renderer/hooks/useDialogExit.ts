@@ -1,6 +1,9 @@
 import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
 
-export function useDialogExit(returnFocusRef?: RefObject<HTMLElement | null>) {
+export function useDialogExit(
+  returnFocusRef?: RefObject<HTMLElement | null>,
+  returnFocus?: () => void,
+) {
   const [open, setOpen] = useState(true);
   const openerRef = useRef<HTMLElement | null>(null);
   const completionRef = useRef<(() => void) | null>(null);
@@ -29,10 +32,11 @@ export function useDialogExit(returnFocusRef?: RefObject<HTMLElement | null>) {
     const target = openerRef.current?.isConnected ? openerRef.current : returnFocusRef?.current;
     openerRef.current = null;
     if (target?.isConnected) target.focus({ preventScroll: true });
+    else returnFocus?.();
     const completion = completionRef.current;
     completionRef.current = null;
     completion();
-  }, [returnFocusRef]);
+  }, [returnFocus, returnFocusRef]);
 
   return { open, close, onOpenAutoFocus, onCloseAutoFocus };
 }

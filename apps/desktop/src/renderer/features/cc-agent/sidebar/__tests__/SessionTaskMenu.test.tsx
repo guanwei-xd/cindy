@@ -7,6 +7,7 @@ import { sharedTaskGuestPeer, sharedTaskHostPeer } from '@cindy/device-link';
 import type { HostProjectAliasesSnapshot } from '@cindy/maker-shared/project-alias-sync';
 import type { Session } from '@/lib/ccAgent.types';
 import { DropdownMenu, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { DeliveryReceiptHost } from '../DeliveryReceiptHost';
 import { SessionTaskMenu } from '../SessionTaskMenu';
 import { setDataOwnerGeneration } from '@/contexts/dataOwnerGeneration';
 import { toast } from '@/lib/toast';
@@ -59,10 +60,14 @@ vi.mock('@/features/device-link/remoteProjectsStore', () => ({
   getSessionDeviceId: () => undefined,
 }));
 vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ dataOwnerId: 'owner', isAuthenticated: true }) }));
-vi.mock('@/lib/makerChatStore', () => ({
-  makerChatStore: { getRunningSnapshot: () => new Map(), subscribeAll: () => () => {}, stopSession: vi.fn() },
-}));
-vi.mock('@/lib/toast', () => ({ toast: { error: vi.fn(), success: vi.fn() } }));
+vi.mock('@/lib/makerChatStore', () => {
+  const running = new Map();
+  return {
+    makerChatStore: { getRunningSnapshot: () => running, subscribeAll: () => () => {}, stopSession: vi.fn() },
+  };
+});
+vi.mock('@/lib/toast', () => ({ toast: { error: vi.fn(), success: vi.fn(), warning: vi.fn() } }));
+vi.mock('@/lib/sessionService', () => ({ get: () => Promise.reject(new Error('unread')) }));
 vi.mock('@/features/device-link/JoinSharedTaskDialog', () => ({
   JoinSharedTaskDialog: ({ onOpenChange }: { onOpenChange: (open: boolean) => void }) => (
     <div role="dialog" aria-label="join">
@@ -166,6 +171,22 @@ it('marks an archived plugin task read through the native Session receipt', asyn
   expect(state.markRead).not.toHaveBeenCalled();
   fireEvent.click(screen.getByRole('menuitem', { name: 'markRead' }));
   expect(state.markRead).toHaveBeenCalledExactlyOnceWith('task', 'explicit');
+});
+
+it('returns keyboard focus to the task menu button after this result closes', async () => {
+  render(<><Harness /><DeliveryReceiptHost /></>);
+  const menuButton = screen.getByRole('button', { name: 'More' });
+  menuButton.focus();
+  await act(async () => openMenu());
+  const item = screen.getByRole('menuitem', { name: 'deliveryReceipt' });
+  item.focus();
+  fireEvent.keyDown(item, { key: 'Enter' });
+  const close = await screen.findByRole('button', { name: 'close' });
+  expect(screen.queryByRole('menuitem', { name: 'deliveryReceipt' })).toBeNull();
+  fireEvent.click(close);
+  await waitFor(() => {
+    expect(document.activeElement).toBe(menuButton);
+  });
 });
 
 it('hides runtime plugins when no installed plugin declares a runtime control', () => {

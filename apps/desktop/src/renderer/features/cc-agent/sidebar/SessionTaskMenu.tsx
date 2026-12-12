@@ -406,7 +406,7 @@ function ActiveSessionTaskMenu({
             </DropdownMenuItem>
           )}
           {typeof copy === 'function' ? copy(effectiveCopyShortcut) : copy}
-          {!guest && !empty && !session.deviceLinkDeviceId && !session.remoteHostId && item('deliveryReceipt', () => requestOpenDeliveryReceipt(session.id))}
+          {!guest && !empty && !session.deviceLinkDeviceId && !session.remoteHostId && item('deliveryReceipt', () => requestOpenDeliveryReceipt(session.id, returnFocus))}
           {session.status === 'active' &&
             (hosted && !guest ? (
               <DropdownMenuSub>

@@ -1,23 +1,29 @@
-type DeliveryReceiptListener = (sessionId: string) => void;
+export interface DeliveryReceiptOpenRequest {
+  sessionId: string;
+  returnFocus?: () => void;
+}
+
+type DeliveryReceiptListener = (request: DeliveryReceiptOpenRequest) => void;
 
 const listeners = new Set<DeliveryReceiptListener>();
 
-let pendingSessionId: string | null = null;
+let pendingRequest: DeliveryReceiptOpenRequest | null = null;
 
-export function requestOpenDeliveryReceipt(sessionId: string): void {
+export function requestOpenDeliveryReceipt(sessionId: string, returnFocus?: () => void): void {
   if (!sessionId) return;
+  const request = returnFocus ? { sessionId, returnFocus } : { sessionId };
   if (listeners.size === 0) {
-    pendingSessionId = sessionId;
+    pendingRequest = request;
     return;
   }
-  pendingSessionId = null;
-  for (const listener of listeners) listener(sessionId);
+  pendingRequest = null;
+  for (const listener of listeners) listener(request);
 }
 
-export function takePendingDeliveryReceipt(): string | null {
-  const sessionId = pendingSessionId;
-  pendingSessionId = null;
-  return sessionId;
+export function takePendingDeliveryReceipt(): DeliveryReceiptOpenRequest | null {
+  const request = pendingRequest;
+  pendingRequest = null;
+  return request;
 }
 
 export function subscribeDeliveryReceiptRequest(listener: DeliveryReceiptListener): () => void {
